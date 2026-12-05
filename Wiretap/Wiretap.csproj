@@ -5,12 +5,13 @@
     <ImplicitUsings>false</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>default</LangVersion>
+    <RootNamespace>$(AssemblyName)</RootNamespace>
   </PropertyGroup>
 
   <PropertyGroup Label="NuGet">
     <IsPackable>true</IsPackable>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <PackageId>Wiretap</PackageId>
+    <PackageId>$(AssemblyName)</PackageId>
     <Version>14.0.4</Version>
     <Authors>HeDev</Authors>
     <Company>HeDev</Company>

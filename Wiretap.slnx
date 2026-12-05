@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="Helloworld/Helloworld.csproj" />
+  <Project Path="Wiretap.Extentions.Serilog/Wiretap.Extentions.Serilog.csproj" />
   <Project Path="Wiretap.Test/Wiretap.Test.csproj">
     <Build Solution="Debug|*" Project="false" />
   </Project>

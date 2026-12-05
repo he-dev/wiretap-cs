@@ -26,10 +26,18 @@ public static class LoggerExtensions
             return PropertyLogger.With(logger, properties);
         }
 
+        public PropertyLogger With<T>(T outro) where T : ActivityToast
+        {
+            return logger.With((ActivityToast.Key, outro.Value));
+        }
+
+        /// <summary>Add 'content=baseline' property to the log.</summary>
         public PropertyLogger Baseline => logger.With(Content.Baseline);
 
+        /// <summary>Add 'content=internal' property to the log.</summary>
         public PropertyLogger Internal => logger.With(Content.Internal);
 
+        /// <summary>Add 'content=metadata' property to the log.</summary>
         public PropertyLogger Metadata => logger.With(Content.Metadata);
 
         public PropertyScope BeginScopeWith(params (string Name, object? Value)[] properties)

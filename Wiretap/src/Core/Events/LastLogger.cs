@@ -41,7 +41,9 @@ public sealed class LastLogger(ActivityScope scope, bool whenFirstOnly = false) 
             Scope.Beep(LogLevel.Debug, "logs-last-silently", "Activity '{activity.about}' ends without an explicit LAST.");
         }
 
+        Scope.Stopwatch.Stop();
         Scope.Activity.SetEndTime(DateTime.UtcNow);
+
         switch (logLevel)
         {
             case LogLevel.None:

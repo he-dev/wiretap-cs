@@ -1,16 +1,17 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
 using Wiretap.Core.Events;
-using Wiretap.Data;
+using ActivityEvent = Wiretap.Data.ActivityEvent;
 
 namespace Wiretap.Core.Scopes;
 
 public sealed class ActivityScope
 (
     ILogger logger,
-    System.Diagnostics.Activity activity,
+    Activity activity,
     IDisposable? loggerScope
 ) : ILogger, IDisposable
 {
@@ -18,11 +19,14 @@ public sealed class ActivityScope
     public TickLogger Tick => new TickLogger(this);
     public LastLogger Last => new LastLogger(this);
 
-    internal System.Diagnostics.Activity Activity { get; } = activity;
+    internal Stopwatch Stopwatch => Stopwatch.StartNew();
+    internal Activity Activity { get; } = activity;
     internal List<ActivityEvent> History { get; } = [];
 
     private IDisposable? LoggerScope { get; } = loggerScope;
     private HashSet<string> Beeps { get; } = [];
+
+    public TimeSpan Elapsed => Stopwatch.Elapsed;
 
     public void Beep(LogLevel logLevel, string beepCode, [StructuredMessageTemplate] string? message, params object?[] args)
     {
@@ -45,10 +49,10 @@ public sealed class ActivityScope
         ILogger logger,
         string about,
         (string Name, object? Value)[]? properties = null,
-        Action<System.Diagnostics.Activity>? configure = null
+        Action<Activity>? configure = null
     )
     {
-        var activity = new System.Diagnostics.Activity(about);
+        var activity = new Activity(about);
         configure?.Invoke(activity);
         activity.Start();
 
