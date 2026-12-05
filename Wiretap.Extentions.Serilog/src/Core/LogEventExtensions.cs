@@ -63,7 +63,6 @@ public static class LogEventExtensions
                 return writer.ToString();
             });
         }
-
     }
 
     extension(LogEvent logEvent)
@@ -86,17 +85,10 @@ public static class LogEventExtensions
 
         public bool WhereScalar<T>(string name, Func<T, bool> predicate)
         {
-            if (!logEvent.Properties.TryGetValue(name, out var property))
-            {
-                throw new KeyNotFoundException($"Log event has no property named '{name}'.");
-            }
-
-            if (property is not ScalarValue { Value: T scalar })
-            {
-                throw new InvalidOperationException($"Log event property '{name}' is a {property.GetType().Name}. Expected a sequence.");
-            }
-
-            return predicate(scalar);
+            return
+                logEvent.Properties.TryGetValue(name, out var property)
+                && property is ScalarValue { Value: T scalar }
+                && predicate(scalar);
         }
 
         [return: NotNullIfNotNull("defaultValue")]
