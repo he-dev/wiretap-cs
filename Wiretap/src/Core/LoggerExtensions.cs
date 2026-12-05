@@ -26,9 +26,14 @@ public static class LoggerExtensions
             return PropertyLogger.With(logger, properties);
         }
 
-        public PropertyLogger With<T>(T outro) where T : ActivityToast
+        public PropertyLogger With<T>(T toast) where T : ActivityToast
         {
-            return logger.With((ActivityToast.Key, outro.Value));
+            return logger.With((ActivityToast.Key, toast.Value));
+        }
+
+        public PropertyLogger WithToast(string toast)
+        {
+            return logger.With((ActivityToast.Key, toast));
         }
 
         /// <summary>Add 'content=baseline' property to the log.</summary>
