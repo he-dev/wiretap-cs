@@ -37,13 +37,13 @@ public static class LoggerExtensions
         }
 
         /// <summary>Add 'content=baseline' property to the log.</summary>
-        public PropertyLogger Baseline => logger.With(Content.Baseline);
+        public PropertyLogger Baseline => logger.With(ActivityStory.Baseline);
 
         /// <summary>Add 'content=internal' property to the log.</summary>
-        public PropertyLogger Internal => logger.With(Content.Internal);
+        public PropertyLogger Internal => logger.With(ActivityStory.Internal);
 
         /// <summary>Add 'content=metadata' property to the log.</summary>
-        public PropertyLogger Metadata => logger.With(Content.Metadata);
+        public PropertyLogger Metadata => logger.With(ActivityStory.Metadata);
 
         public PropertyScope BeginScopeWith(params (string Name, object? Value)[] properties)
         {
