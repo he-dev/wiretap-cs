@@ -38,9 +38,9 @@ public class PropertyLogger(ILogger logger, KeyValuePair<string, object?>[] prop
         Properties = properties.ToDictionary();
     }
 
-    public static PropertyLogger With(ILogger logger, (string Name, object? Value)[] properties)
-    {
-        var keyValuePairs = properties.Select(p => new KeyValuePair<string, object?>(p.Name, p.Value)).ToArray();
-        return new PropertyLogger(logger, keyValuePairs);
-    }
+    // public static PropertyLogger With(ILogger logger, (string Name, object? Value)[] properties)
+    // {
+    //     var keyValuePairs = properties.Select(p => new KeyValuePair<string, object?>(p.Name, p.Value)).ToArray();
+    //     return new PropertyLogger(logger, keyValuePairs);
+    // }
 }

@@ -1,12 +1,13 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
-using Wiretap.Core.Events;
 using Wiretap.Core.Scopes;
 using Wiretap.Data;
-using Wiretap.Util;
 using Wiretap.Util.Logging;
+using ActivityEvent = Wiretap.Data.ActivityEvent;
 
 namespace Wiretap.Core;
 
@@ -14,36 +15,31 @@ public static class LoggerExtensions
 {
     extension(ILogger logger)
     {
-        public SnapLogger Snap(string about)
+        public ILogger With(params (string Name, object? Value)[] properties)
         {
-            return new SnapLogger(logger, about);
+            var keyValuePairs = properties.Select(p => new KeyValuePair<string, object?>(p.Name, p.Value)).ToArray();
+            return new PropertyLogger(logger, keyValuePairs);
         }
 
-        public SnapLogger Snap<TAbout>() => logger.Snap(typeof(TAbout).Name);
+        /// <summary> Adds the property <c>activity.duration_ms</c>. </summary>
+        public ILogger WithDuration(TimeSpan duration) => logger.With(("activity.duration_ms", (long)duration.TotalMilliseconds));
 
-        public PropertyLogger With(params (string Name, object? Value)[] properties)
-        {
-            return PropertyLogger.With(logger, properties);
-        }
+        public ILogger First => logger.With(ActivityEvent.First);
 
-        public PropertyLogger With<T>(T toast) where T : ActivityToast
-        {
-            return logger.With((ActivityToast.Key, toast.Value));
-        }
+        public ILogger Last => logger.With(ActivityEvent.Last);
 
-        public PropertyLogger WithToast(string toast)
-        {
-            return logger.With((ActivityToast.Key, toast));
-        }
+        public ILogger Beep => logger.With(ActivityEvent.Beep);
 
         /// <summary>Add 'content=baseline' property to the log.</summary>
-        public PropertyLogger Baseline => logger.With(ActivityStory.Baseline);
+        public ILogger Baseline => logger.With(ActivityStory.Baseline);
 
         /// <summary>Add 'content=internal' property to the log.</summary>
-        public PropertyLogger Internal => logger.With(ActivityStory.Internal);
+        public ILogger Internal => logger.With(ActivityStory.Internal);
 
         /// <summary>Add 'content=metadata' property to the log.</summary>
-        public PropertyLogger Metadata => logger.With(ActivityStory.Metadata);
+        public ILogger Metadata => logger.With(ActivityStory.Metadata);
+
+        public ILogger Toast(string value) => logger.With(new ActivityBranch(value));
 
         public PropertyScope BeginScopeWith(params (string Name, object? Value)[] properties)
         {
@@ -69,6 +65,15 @@ public static class LoggerExtensions
             return logger.BeginScopeAbout(typeof(TAbout).Name, properties, configure);
         }
 
+        public ActivityScope BeginScopeAboutCaller
+        (
+            (string Name, object? Value)[]? properties = null,
+            [CallerMemberName] string member = ""
+        )
+        {
+            return logger.BeginScopeAbout(member, properties);
+        }
+
         public IDisposable ContinueScopeAbout
         (
             string about,
@@ -87,12 +92,7 @@ public static class LoggerExtensions
             [CallerLineNumber] int line = 0
         )
         {
-            return PropertyLogger.With(logger,
-            [
-                ("source.func", member),
-                ("source.file", file),
-                ("source.line", line),
-            ]);
+            return logger.With(("source.func", member), ("source.file", file), ("source.line", line));
         }
     }
 }

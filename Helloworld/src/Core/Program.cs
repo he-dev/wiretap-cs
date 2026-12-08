@@ -35,8 +35,8 @@ using (var services = app.Services.CreateScope())
 
     using (var scope = logger.Baseline.BeginScopeAbout("example", [("loopCount", loopCount)]))
     {
-        scope.Zero.LogInformation("Hello Wiretap!");
-        scope.Zero.Internal.LogInformation("One ZERO to many!");
+        scope.First.LogInformation("Hello Wiretap!");
+        scope.First.Internal.LogInformation("One ZERO to many!");
 
         var stats = new Benchmark();
         foreach (var found in new[] { true, false, true })
@@ -47,7 +47,7 @@ using (var services = app.Services.CreateScope())
             sample.CountAs(found ? "found" : "not-found");
         }
 
-        scope.Tick.With(ActivityStory.Baseline).LogInformation(
+        scope.With(ActivityStory.Baseline).LogInformation(
             "Processed {FilesTotal} files at {FilesPerSecond:F2}/s; found {FilesFound}, not found {FilesNotFound}, found rate {FoundRate:P0}.",
             stats.Total.Count,
             stats.Total.ThroughputMs * 1000,
@@ -56,7 +56,7 @@ using (var services = app.Services.CreateScope())
             stats.Ratio("found"));
     }
 
-    logger.Snap("DoesEnd").Baseline.LogInformation(null);
+    //logger.Snap("DoesEnd").Baseline.LogInformation(null);
 }
 
 //app.MapGet("/", () => "Hello Wiretap!");

@@ -36,17 +36,17 @@ public static class LogEventExtensions
 
         public IEnumerable<LogEvent> Where(ActivityEvent activityEvent)
         {
-            return events.Where(e => e.WhereScalar<ActivityEvent>("activity.event", x => x == activityEvent));
+            return events.Where(e => e.WhereScalar<string>(ActivityEvent.Name, x => x == activityEvent.Value));
         }
 
         public LogEvent Single(ActivityEvent activityEvent)
         {
-            return events.Single(e => e.WhereScalar<ActivityEvent>("activity.event", x => x == activityEvent));
+            return events.Single(e => e.WhereScalar<string>(ActivityEvent.Name, x => x == activityEvent.Value));
         }
 
-        public LogEvent Single(ActivityToast activityToast)
+        public LogEvent Single(ActivityBranch activityBranch)
         {
-            return events.Single(e => e.WhereScalar<string>(ActivityToast.Key, x => StringComparer.InvariantCultureIgnoreCase.Equals(x, activityToast.Value)));
+            return events.Single(e => e.WhereScalar<string>(ActivityBranch.Name, x => StringComparer.InvariantCultureIgnoreCase.Equals(x, activityBranch.Value)));
         }
 
         public IEnumerable<string> Format(string template, IFormatProvider? formatProvider = null)
@@ -85,20 +85,35 @@ public static class LogEventExtensions
 
         public bool WhereScalar<T>(string name, Func<T, bool> predicate)
         {
-            return
-                logEvent.Properties.TryGetValue(name, out var property)
-                && property is ScalarValue { Value: T scalar }
-                && predicate(scalar);
+            if (!logEvent.Properties.TryGetValue(name, out var property))
+            {
+                return false;
+            }
+
+            // core: Wrong type is an unacceptable mistake so throw, otherwise it goes unnoticed.
+            if (property is not ScalarValue { Value: T scalar })
+            {
+                throw new InvalidOperationException($"Log event property '{name}' is a {property.GetType().Name}. Expected a sequence.");
+            }
+
+            return predicate(scalar);
         }
 
         [return: NotNullIfNotNull("defaultValue")]
         public T? ScalarOrDefault<T>(string name, T? defaultValue = default)
         {
-            return
-                logEvent.Properties.TryGetValue(name, out var property)
-                && property is ScalarValue { Value: T scalar }
-                    ? scalar
-                    : defaultValue;
+            if (!logEvent.Properties.TryGetValue(name, out var property))
+            {
+                return defaultValue;
+            }
+
+            // core: Wrong type is an unacceptable mistake so throw, otherwise it goes unnoticed.
+            if (property is not ScalarValue { Value: T scalar })
+            {
+                throw new InvalidOperationException($"Log event property '{name}' is a {property.GetType().Name}. Expected a sequence.");
+            }
+
+            return scalar;
         }
 
         public T Scalar<T>(string name)

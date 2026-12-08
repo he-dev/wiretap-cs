@@ -1,48 +1,18 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
-using Wiretap.Core.Events;
-using ActivityEvent = Wiretap.Data.ActivityEvent;
 
 namespace Wiretap.Core.Scopes;
 
-public sealed class ActivityScope
-(
-    ILogger logger,
-    Activity activity,
-    IDisposable? loggerScope
-) : ILogger, IDisposable
+public sealed class ActivityScope(ILogger logger, Activity activity, IDisposable? loggerScope) : ILogger, IDisposable
 {
-    public ZeroLogger Zero => new ZeroLogger(this);
-    public TickLogger Tick => new TickLogger(this);
-    public LastLogger Last => new LastLogger(this);
-
-    internal Stopwatch Stopwatch => Stopwatch.StartNew();
-    internal Activity Activity { get; } = activity;
-    internal List<ActivityEvent> History { get; } = [];
-
     private IDisposable? LoggerScope { get; } = loggerScope;
-    private HashSet<string> Beeps { get; } = [];
+
+    private Stopwatch Stopwatch => Stopwatch.StartNew();
+
+    internal Activity Activity { get; } = activity;
 
     public TimeSpan Elapsed => Stopwatch.Elapsed;
-
-    public void Beep(LogLevel logLevel, string beepCode, [StructuredMessageTemplate] string? message, params object?[] args)
-    {
-        if (IsEnabled(logLevel) && Beeps.Add(beepCode))
-        {
-            this
-                .With
-                (
-                    ("activity.about", Activity.OperationName),
-                    ("activity.event", ActivityEvent.Beep),
-                    ("beep_code", beepCode)
-                )
-                .Internal
-                .Log(logLevel, message, args);
-        }
-    }
 
     public static ActivityScope About
     (
@@ -56,13 +26,7 @@ public sealed class ActivityScope
         configure?.Invoke(activity);
         activity.Start();
 
-        var scope = logger.BeginScopeWith
-        ([
-            ("activity.about", about),
-            // core: Apply tick-event by default; explicit events are validated independently of trace activation.
-            ("activity.event", ActivityEvent.Tick),
-            .. properties ?? []
-        ]);
+        var scope = logger.BeginScopeWith([("activity.about", about), .. properties ?? []]);
         return new ActivityScope(logger, activity, scope);
     }
 
@@ -91,8 +55,6 @@ public sealed class ActivityScope
 
     public void Dispose()
     {
-        Last.WhenFirstOnly.Internal.LogWarning(null);
-
         Activity.Dispose();
         LoggerScope?.Dispose();
     }
