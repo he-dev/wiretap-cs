@@ -1,6 +1,6 @@
 ﻿namespace Wiretap.Data;
 
-public record ActivityEvent(string Value)
+public record ActivityEvent(object? Value)
 {
     public const string Name = "activity.event";
 

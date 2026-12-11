@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.Logging;
 
-namespace Wiretap.Util.Logging;
+namespace Wiretap.Util;
 
 public class PropertyLogger(ILogger logger, KeyValuePair<string, object?>[] properties) : ILogger
 {

@@ -6,7 +6,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
 using Wiretap.Core.Scopes;
 using Wiretap.Data;
-using Wiretap.Util.Logging;
+using Wiretap.Util;
 using ActivityEvent = Wiretap.Data.ActivityEvent;
 
 namespace Wiretap.Core;

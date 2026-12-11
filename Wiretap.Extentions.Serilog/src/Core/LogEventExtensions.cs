@@ -12,59 +12,6 @@ namespace Wiretap.Extensions.Serilog.Core;
 
 public static class LogEventExtensions
 {
-    extension(IEnumerable<LogEvent> events)
-    {
-        public IEnumerable<LogEvent> WhereLogger<TLoggerName>()
-        {
-            return events.Where(e => e.LoggerIs<TLoggerName>());
-        }
-
-        public IEnumerable<LogEvent> WhereMin(Microsoft.Extensions.Logging.LogLevel minLogLevel)
-        {
-            return events.Where(e => e.Level >= minLogLevel switch
-            {
-                Microsoft.Extensions.Logging.LogLevel.Trace => LogEventLevel.Verbose,
-                Microsoft.Extensions.Logging.LogLevel.Debug => LogEventLevel.Debug,
-                Microsoft.Extensions.Logging.LogLevel.Information => LogEventLevel.Information,
-                Microsoft.Extensions.Logging.LogLevel.Warning => LogEventLevel.Warning,
-                Microsoft.Extensions.Logging.LogLevel.Error => LogEventLevel.Error,
-                Microsoft.Extensions.Logging.LogLevel.Critical => LogEventLevel.Fatal,
-                Microsoft.Extensions.Logging.LogLevel.None => (LogEventLevel)int.MaxValue,
-                _ => throw new ArgumentOutOfRangeException(nameof(minLogLevel), minLogLevel, null)
-            });
-        }
-
-        public IEnumerable<LogEvent> Where(ActivityEvent activityEvent)
-        {
-            return events.Where(e => e.WhereScalar<string>(ActivityEvent.Name, x => x == activityEvent.Value));
-        }
-
-        public LogEvent Single(ActivityEvent activityEvent)
-        {
-            return events.Single(e => e.WhereScalar<string>(ActivityEvent.Name, x => x == activityEvent.Value));
-        }
-
-        public LogEvent Single(ActivityBranch activityBranch)
-        {
-            return events.Single(e => e.WhereScalar<string>(ActivityBranch.Name, x => StringComparer.InvariantCultureIgnoreCase.Equals(x, activityBranch.Value)));
-        }
-
-        public IEnumerable<string> Format(string template, IFormatProvider? formatProvider = null)
-        {
-            return events.Format(new MessageTemplateTextFormatter(template, formatProvider));
-        }
-
-        private IEnumerable<string> Format(ITextFormatter formatter)
-        {
-            return events.Select(e =>
-            {
-                using var writer = new StringWriter();
-                formatter.Format(e, writer);
-                return writer.ToString();
-            });
-        }
-    }
-
     extension(LogEvent logEvent)
     {
         public bool LoggerIs<TLoggerName>()
@@ -76,14 +23,14 @@ public static class LogEventExtensions
                 && StringComparer.OrdinalIgnoreCase.Equals(name, typeof(TLoggerName).FullName);
         }
 
-        public bool WhereScalarExists(string name)
+        public bool ScalarExists(string name)
         {
             return
                 logEvent.Properties.TryGetValue(name, out var property)
                 && property is ScalarValue;
         }
 
-        public bool WhereScalar<T>(string name, Func<T, bool> predicate)
+        public bool ScalarMatches<T>(string name, Func<T, bool> predicate)
         {
             if (!logEvent.Properties.TryGetValue(name, out var property))
             {
@@ -97,6 +44,22 @@ public static class LogEventExtensions
             }
 
             return predicate(scalar);
+        }
+
+        public bool ScalarEquals((string Name, object? Value) property)
+        {
+            if (!logEvent.Properties.TryGetValue(property.Name, out var other))
+            {
+                return false;
+            }
+
+            // core: Wrong type is an unacceptable mistake so throw, otherwise it goes unnoticed.
+            if (other is not ScalarValue scalar)
+            {
+                throw new InvalidOperationException($"Log event property '{property.Name}' is a {property.GetType().Name}. Expected a sequence.");
+            }
+
+            return object.Equals(scalar.Value, property.Value);
         }
 
         [return: NotNullIfNotNull("defaultValue")]
@@ -156,6 +119,49 @@ public static class LogEventExtensions
                     null when default(T) is null => default!,
                     _ => throw new InvalidCastException($"Sequence '{name}' has a value of type '{scalar.Value?.GetType().ToString() ?? "null"}' at index {index}. Expected '{typeof(T)}'.")
                 };
+            });
+        }
+    }
+
+    extension(IEnumerable<LogEvent> events)
+    {
+        public IEnumerable<LogEvent> WhereLogger<TLoggerName>()
+        {
+            return events.Where(e => e.LoggerIs<TLoggerName>());
+        }
+
+        public IEnumerable<LogEvent> WhereMin(Microsoft.Extensions.Logging.LogLevel minLogLevel)
+        {
+            return events.Where(e => e.Level >= minLogLevel switch
+            {
+                Microsoft.Extensions.Logging.LogLevel.Trace => LogEventLevel.Verbose,
+                Microsoft.Extensions.Logging.LogLevel.Debug => LogEventLevel.Debug,
+                Microsoft.Extensions.Logging.LogLevel.Information => LogEventLevel.Information,
+                Microsoft.Extensions.Logging.LogLevel.Warning => LogEventLevel.Warning,
+                Microsoft.Extensions.Logging.LogLevel.Error => LogEventLevel.Error,
+                Microsoft.Extensions.Logging.LogLevel.Critical => LogEventLevel.Fatal,
+                Microsoft.Extensions.Logging.LogLevel.None => (LogEventLevel)int.MaxValue,
+                _ => throw new ArgumentOutOfRangeException(nameof(minLogLevel), minLogLevel, null)
+            });
+        }
+
+        public IEnumerable<LogEvent> WhereProperty((string Name, object? Value) property)
+        {
+            return events.Where(e => e.ScalarEquals(property));
+        }
+
+        public IEnumerable<string> Format(string template, IFormatProvider? formatProvider = null)
+        {
+            return events.Format(new MessageTemplateTextFormatter(template, formatProvider));
+        }
+
+        private IEnumerable<string> Format(ITextFormatter formatter)
+        {
+            return events.Select(e =>
+            {
+                using var writer = new StringWriter();
+                formatter.Format(e, writer);
+                return writer.ToString();
             });
         }
     }

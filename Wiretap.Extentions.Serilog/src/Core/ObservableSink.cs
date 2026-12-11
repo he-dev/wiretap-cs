@@ -8,7 +8,7 @@ using Serilog.Events;
 
 namespace Wiretap.Extensions.Serilog.Core;
 
-public sealed class ForkLogging : ILogEventSink, IObservable<LogEvent>
+public sealed class ObservableSink : ILogEventSink, IObservable<LogEvent>
 {
     // meta: AsyncLocal keeps subscriptions separate between awaits (async contexts).
     // meta: The ImmutableList lets an inner scope add a fork without changing the outer scope’s list.
@@ -21,19 +21,20 @@ public sealed class ForkLogging : ILogEventSink, IObservable<LogEvent>
     }
 
     // note: Hides this method to use a more descriptive name.
-    IDisposable IObservable<LogEvent>.Subscribe(IObserver<LogEvent> observer) => Into(observer);
-
-    public IDisposable Into(IObserver<LogEvent> fork)
+    public IDisposable Subscribe(IObserver<LogEvent> observer)
     {
-        ArgumentNullException.ThrowIfNull(fork);
+        ArgumentNullException.ThrowIfNull(observer);
 
         var subscriptions = Subscriptions;
-        if (subscriptions.Any(subscription => ReferenceEquals(subscription.Fork, fork)))
+        if (subscriptions.Any(subscription => ReferenceEquals(subscription.Observer, observer)))
         {
-            throw new InvalidOperationException("Fork is already subscribed.");
+            throw new InvalidOperationException($"Observer {observer.GetType().Name} is already subscribed.");
         }
 
-        var registration = new Subscription(fork, registration => { Subscriptions = Subscriptions.Remove(registration, ReferenceEqualityComparer.Instance); });
+        var registration = new Subscription(observer, registration =>
+        {
+            Subscriptions = Subscriptions.Remove(registration, ReferenceEqualityComparer.Instance);
+        });
 
         // core: Process subscription by inner first.
         Subscriptions = subscriptions.Insert(0, registration);
@@ -44,7 +45,7 @@ public sealed class ForkLogging : ILogEventSink, IObservable<LogEvent>
     {
         foreach (var subscription in Subscriptions)
         {
-            subscription.Fork?.OnNext(logEvent);
+            subscription.Observer?.OnNext(logEvent);
         }
     }
 
@@ -52,7 +53,7 @@ public sealed class ForkLogging : ILogEventSink, IObservable<LogEvent>
     {
         private IObserver<LogEvent>? _observer = observer;
 
-        public IObserver<LogEvent>? Fork => Volatile.Read(ref _observer);
+        public IObserver<LogEvent>? Observer => Volatile.Read(ref _observer);
 
         public void Dispose()
         {

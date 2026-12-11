@@ -89,3 +89,18 @@ They describe only what the framework can observe about the activity scope, not 
 
 `Leak` is a structural marker that a terminal status escaped after a terminal status had already been observed.
 
+
+# Notes
+
+## SubscribeOn and ObserveOn in UI applications
+
+https://introtorx.com/chapters/scheduling-and-threading#subscribeon-and-observeon-in-ui-applications
+
+```cs
+var subscription = 
+    logEvents
+        .Synchronize()
+        .ObserveOn(DispatcherScheduler.Instance)
+        .Subscribe(logsView.Add);
+
+```
