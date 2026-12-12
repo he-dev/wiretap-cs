@@ -6,7 +6,6 @@ using System.Linq;
 using Serilog.Events;
 using Serilog.Formatting;
 using Serilog.Formatting.Display;
-using Wiretap.Data;
 
 namespace Wiretap.Extensions.Serilog.Core;
 
@@ -130,19 +129,9 @@ public static class LogEventExtensions
             return events.Where(e => e.LoggerIs<TLoggerName>());
         }
 
-        public IEnumerable<LogEvent> WhereMin(Microsoft.Extensions.Logging.LogLevel minLogLevel)
+        public IEnumerable<LogEvent> WhereMin(LogEventLevel minLogLevel)
         {
-            return events.Where(e => e.Level >= minLogLevel switch
-            {
-                Microsoft.Extensions.Logging.LogLevel.Trace => LogEventLevel.Verbose,
-                Microsoft.Extensions.Logging.LogLevel.Debug => LogEventLevel.Debug,
-                Microsoft.Extensions.Logging.LogLevel.Information => LogEventLevel.Information,
-                Microsoft.Extensions.Logging.LogLevel.Warning => LogEventLevel.Warning,
-                Microsoft.Extensions.Logging.LogLevel.Error => LogEventLevel.Error,
-                Microsoft.Extensions.Logging.LogLevel.Critical => LogEventLevel.Fatal,
-                Microsoft.Extensions.Logging.LogLevel.None => (LogEventLevel)int.MaxValue,
-                _ => throw new ArgumentOutOfRangeException(nameof(minLogLevel), minLogLevel, null)
-            });
+            return events.Where(e => e.Level >= minLogLevel);
         }
 
         public IEnumerable<LogEvent> WhereProperty((string Name, object? Value) property)

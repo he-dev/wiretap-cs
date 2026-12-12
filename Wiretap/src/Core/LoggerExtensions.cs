@@ -1,13 +1,9 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
-using Wiretap.Core.Scopes;
-using Wiretap.Data;
 using Wiretap.Util;
-using ActivityEvent = Wiretap.Data.ActivityEvent;
 
 namespace Wiretap.Core;
 
@@ -15,54 +11,52 @@ public static class LoggerExtensions
 {
     extension(ILogger logger)
     {
-        public ILogger With(params (string Name, object? Value)[] properties)
+        // note: Using the suffix "About" to avoid C# picking the wrong overload which takes just T.
+        public ActivityScope BeginScopeAbout
+        (
+            string about,
+            (string Name, object? Value)[]? properties = null
+        )
         {
-            var keyValuePairs = properties.Select(p => new KeyValuePair<string, object?>(p.Name, p.Value)).ToArray();
-            return new PropertyLogger(logger, keyValuePairs);
-        }
+            ArgumentException.ThrowIfNullOrEmpty(about);
 
-        /// <summary> Adds the property <c>activity.duration_ms</c>. </summary>
-        public ILogger WithDuration(TimeSpan duration) => logger.With(("activity.duration_ms", (long)duration.TotalMilliseconds));
-
-        public ILogger First => logger.With(ActivityEvent.First);
-
-        public ILogger Last => logger.With(ActivityEvent.Last);
-
-        public ILogger Beep => logger.With(ActivityEvent.Beep);
-
-        /// <summary>Add 'content=baseline' property to the log.</summary>
-        public ILogger Baseline => logger.With(ActivityStory.Baseline);
-
-        /// <summary>Add 'content=internal' property to the log.</summary>
-        public ILogger Internal => logger.With(ActivityStory.Internal);
-
-        /// <summary>Add 'content=metadata' property to the log.</summary>
-        public ILogger Metadata => logger.With(ActivityStory.Metadata);
-
-        public ILogger Toast(string value) => logger.With(new ActivityBranch(value));
-
-        public PropertyScope BeginScopeWith(params (string Name, object? Value)[] properties)
-        {
-            return PropertyScope.With(logger, properties);
+            var activity = new Activity(about).Start();
+            var scope = logger.BeginScopeWith
+            ([
+                ("activity.about", about), .. properties ?? [],
+                ("trace.id", activity.TraceId.ToHexString()),
+                ("trace.span_id", activity.SpanId.ToHexString()),
+                ("trace.parent_id", activity.ParentSpanId == default ? null : activity.ParentSpanId.ToHexString())
+            ]);
+            return new ActivityScope(scope, activity);
         }
 
         public ActivityScope BeginScopeAbout
         (
-            string about,
-            (string Name, object? Value)[]? properties = null,
-            Action<Activity>? configure = null
+            Activity activity,
+            (string Name, object? Value)[]? properties = null
         )
         {
-            return ActivityScope.About(logger, about, properties, configure);
-        }
+            ArgumentNullException.ThrowIfNull(activity);
 
-        public ActivityScope BeginScopeAbout<TAbout>
-        (
-            (string Name, object? Value)[]? properties = null,
-            Action<Activity>? configure = null
-        )
-        {
-            return logger.BeginScopeAbout(typeof(TAbout).Name, properties, configure);
+            if (activity.Id is null)
+            {
+                throw new ArgumentException("Activity has not been started.", nameof(activity));
+            }
+
+            if (activity.IsStopped)
+            {
+                throw new ArgumentException("Activity has already stopped.", nameof(activity));
+            }
+
+            var scope = logger.BeginScopeWith
+            ([
+                ("activity.about", activity.OperationName), .. properties ?? [],
+                ("trace.id", activity.TraceId.ToHexString()),
+                ("trace.span_id", activity.SpanId.ToHexString()),
+                ("trace.parent_id", activity.ParentSpanId == default ? null : activity.ParentSpanId.ToHexString())
+            ]);
+            return new ActivityScope(scope, null);
         }
 
         public ActivityScope BeginScopeAboutCaller
@@ -74,25 +68,11 @@ public static class LoggerExtensions
             return logger.BeginScopeAbout(member, properties);
         }
 
-        public IDisposable ContinueScopeAbout
-        (
-            string about,
-            string traceId,
-            string? parentId = null,
-            Action<Activity>? configure = null
-        )
-        {
-            return ContinuationScope.About(logger, about, traceId, parentId, configure);
-        }
+        public PropertyLogger With => logger as PropertyLogger ?? new PropertyLogger(logger);
 
-        public ILogger WithCallerInfo
-        (
-            [CallerMemberName] string member = "",
-            [CallerFilePath] string file = "",
-            [CallerLineNumber] int line = 0
-        )
+        public IDisposable? BeginScopeWith(params (string Name, object? Value)[] properties)
         {
-            return logger.With(("source.func", member), ("source.file", file), ("source.line", line));
+            return logger.BeginScope(properties.ToDictionary());
         }
     }
 }

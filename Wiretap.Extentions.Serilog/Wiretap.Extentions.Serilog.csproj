@@ -41,8 +41,4 @@
     <ProjectReference Include="../Wiretap/Wiretap.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="src\Util\" />
-  </ItemGroup>
-
 </Project>

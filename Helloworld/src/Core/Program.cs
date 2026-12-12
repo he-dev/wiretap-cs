@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Serilog;
 using Wiretap.Core;
 using Wiretap.Data;
+using Wiretap.Util;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,10 +34,10 @@ using (var services = app.Services.CreateScope())
     var loggerFactory = services.ServiceProvider.GetRequiredService<ILoggerFactory>();
     var loopCount = 1;
 
-    using (var scope = logger.Baseline.BeginScopeAbout("example", [("loopCount", loopCount)]))
+    using (var scope = logger.BeginScopeAbout("example", [ActivityStory.Baseline, ("loopCount", loopCount)]))
     {
-        scope.First.LogInformation("Hello Wiretap!");
-        scope.First.Internal.LogInformation("One ZERO to many!");
+        logger.With.First.LogInformation("Hello Wiretap!");
+        logger.With.First.Internal.LogInformation("One ZERO to many!");
 
         var stats = new Benchmark();
         foreach (var found in new[] { true, false, true })
@@ -47,7 +48,7 @@ using (var services = app.Services.CreateScope())
             sample.CountAs(found ? "found" : "not-found");
         }
 
-        scope.With(ActivityStory.Baseline).LogInformation(
+        logger.With.Properties(ActivityStory.Baseline).LogInformation(
             "Processed {FilesTotal} files at {FilesPerSecond:F2}/s; found {FilesFound}, not found {FilesNotFound}, found rate {FoundRate:P0}.",
             stats.Total.Count,
             stats.Total.ThroughputMs * 1000,

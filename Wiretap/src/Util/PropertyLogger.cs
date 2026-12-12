@@ -1,25 +1,19 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.Logging;
 
 namespace Wiretap.Util;
 
-public class PropertyLogger(ILogger logger, KeyValuePair<string, object?>[] properties) : ILogger
+public class PropertyLogger(ILogger logger, params (string Name, object? Value)[] properties) : ILogger
 {
-    private Dictionary<string, object?> Properties { get; set; } = properties.ToDictionary();
+    /// <summary>Creates a new <c>PropertyLogger</c> by merging properties.</summary>
+    public PropertyLogger Properties(params (string Name, object? Value)[] pairs)
+    {
+        return new PropertyLogger(logger, [.. properties, .. pairs]);
+    }
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull
     {
-        // core: Remove own properties when they are being overriden by later decorators.
-        if (state is IEnumerable<KeyValuePair<string, object?>> items)
-        {
-            foreach (var (key, _) in items)
-            {
-                Properties.Remove(key);
-            }
-        }
-
         return logger.BeginScope(state);
     }
 
@@ -27,20 +21,17 @@ public class PropertyLogger(ILogger logger, KeyValuePair<string, object?>[] prop
 
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
     {
+        var latest =
+            properties
+                .GroupBy(p => p.Name)
+                .Select(group => group.Last())
+                .ToDictionary();
+
+        using var scope = latest.Count > 0 ? logger.BeginScope(latest) : null;
+
         if (IsEnabled(logLevel))
         {
-            // core: Call logger directly to avoid removing own properties.
-            using var scope = logger.BeginScope(Properties);
             logger.Log(logLevel, eventId, state, exception, formatter);
         }
-
-        // core: Reset properties in case this logger is reused.
-        Properties = properties.ToDictionary();
     }
-
-    // public static PropertyLogger With(ILogger logger, (string Name, object? Value)[] properties)
-    // {
-    //     var keyValuePairs = properties.Select(p => new KeyValuePair<string, object?>(p.Name, p.Value)).ToArray();
-    //     return new PropertyLogger(logger, keyValuePairs);
-    // }
 }

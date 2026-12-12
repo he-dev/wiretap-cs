@@ -20,7 +20,6 @@ public sealed class ObservableSink : ILogEventSink, IObservable<LogEvent>
         set => _subscriptions.Value = value;
     }
 
-    // note: Hides this method to use a more descriptive name.
     public IDisposable Subscribe(IObserver<LogEvent> observer)
     {
         ArgumentNullException.ThrowIfNull(observer);
