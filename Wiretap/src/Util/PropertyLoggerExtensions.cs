@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
-using Wiretap.Core;
 using Wiretap.Data;
 
 namespace Wiretap.Util;
@@ -21,20 +20,16 @@ public static class PropertyLoggerExtensions
         /// <summary>Adds 'content=internal' property to the log.</summary>
         public PropertyLogger Internal => logger.Properties(ActivityStory.Internal);
 
-        /// <summary>Adds 'content=metadata' property to the log.</summary>
+        /// <summary>Adds the <c>activity.story</c> property.</summary>
         public PropertyLogger Metadata => logger.Properties(ActivityStory.Metadata);
 
-        /// <summary> Adds the property <c>activity.duration_ms</c>. </summary>
+        /// <summary> Adds the <c>activity.duration_ms</c> property.</summary>
         public PropertyLogger Duration(TimeSpan timeSpan) => logger.Properties(("activity.duration_ms", (long)timeSpan.TotalMilliseconds));
 
+        /// <summary>Adds the <c>activity.elapsed_ms</c> property.</summary>
         public PropertyLogger Elapsed(TimeSpan timeSpan) => logger.Properties(("activity.elapsed_ms", (long)timeSpan.TotalMilliseconds));
 
-        public PropertyLogger CallerInfo
-        (
-            [CallerMemberName] string member = "",
-            [CallerFilePath] string file = "",
-            [CallerLineNumber] int line = 0
-        )
+        public PropertyLogger CallerInfo([CallerMemberName] string member = "", [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         {
             return logger.Properties(("source.func", member), ("source.file", file), ("source.line", line));
         }

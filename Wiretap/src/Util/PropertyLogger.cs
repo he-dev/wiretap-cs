@@ -6,7 +6,7 @@ namespace Wiretap.Util;
 
 public class PropertyLogger(ILogger logger, params (string Name, object? Value)[] properties) : ILogger
 {
-    /// <summary>Creates a new <c>PropertyLogger</c> by merging properties.</summary>
+    /// <summary>Creates a new <see cref="PropertyLogger"/> by merging properties.</summary>
     public PropertyLogger Properties(params (string Name, object? Value)[] pairs)
     {
         return new PropertyLogger(logger, [.. properties, .. pairs]);
