@@ -39,7 +39,7 @@ using (var services = app.Services.CreateScope())
         logger.With.First.LogInformation("Hello Wiretap!");
         logger.With.First.Internal.LogInformation("One ZERO to many!");
 
-        var stats = new Benchmark();
+        var stats = new Intel();
         foreach (var found in new[] { true, false, true })
         {
             // core: The sample is recorded when the using block exits.
