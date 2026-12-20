@@ -45,7 +45,7 @@ public static class LogEventExtensions
             return predicate(scalar);
         }
 
-        public bool ScalarEquals((string Name, object? Value) property)
+        public bool ScalarEquals(Wiretap.Data.LogEventProperty property)
         {
             if (!logEvent.Properties.TryGetValue(property.Name, out var other))
             {
@@ -134,7 +134,7 @@ public static class LogEventExtensions
             return events.Where(e => e.Level >= minLogLevel);
         }
 
-        public IEnumerable<LogEvent> WhereProperty((string Name, object? Value) property)
+        public IEnumerable<LogEvent> WhereProperty(Wiretap.Data.LogEventProperty property)
         {
             return events.Where(e => e.ScalarEquals(property));
         }

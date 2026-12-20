@@ -1,22 +1,29 @@
-﻿namespace Wiretap.Data;
+﻿using System.Collections.Immutable;
 
-public record ActivityEvent(object? Value)
+namespace Wiretap.Data;
+
+public record ActivityEvent(string Value)
 {
     public const string Name = "activity.event";
 
-    public static ActivityEvent Is(string about) => new ActivityEvent(about);
+    public static readonly ImmutableArray<LogEventProperty> Init =
+        [new ActivityEvent("init"), ActivityTiming.ElapsedMs];
 
+    /// <summary>Reports progress without ending the activity.</summary>
+    public static readonly ImmutableArray<LogEventProperty> Tick =
+        [new ActivityEvent("tick"), ActivityTiming.ElapsedMs];
 
-    /// <summary>Marks the first event of an activity scope as <c>activity.about</c>.</summary>
-    public static readonly ActivityEvent First = new ActivityEvent(nameof(First));
+    // ActivityIntel groups completed activities by event and measures their duration.
+    public static readonly ImmutableArray<LogEventProperty> Veto = [new ActivityEvent("veto"), ActivityStatus.Ended, ActivityTiming.DurationMs];
 
-    /// <summary>Marks the last event of an activity scope as <c>activity.about</c>.</summary>
-    public static readonly ActivityEvent Last = new ActivityEvent(nameof(Last));
+    public static readonly ImmutableArray<LogEventProperty> Halt = [new ActivityEvent("halt"), ActivityStatus.Ended, ActivityTiming.DurationMs];
 
-    /// <summary>No idea what this might be good for, but it's a cool name.</summary>
-    public static readonly ActivityEvent Beep = new ActivityEvent(nameof(Beep));
+    public static readonly ImmutableArray<LogEventProperty> Fail = [new ActivityEvent("fail"), ActivityStatus.Ended, ActivityTiming.DurationMs];
 
-    public static readonly ActivityEvent Tick = new ActivityEvent(nameof(Tick));
+    public static readonly ImmutableArray<LogEventProperty> Okay = [new ActivityEvent("okay"), ActivityStatus.Ended, ActivityTiming.DurationMs];
 
-    public static implicit operator (string Name, object? Value)(ActivityEvent activityEvent) => (Name, activityEvent.Value);
+    public static implicit operator LogEventProperty(ActivityEvent activityEvent)
+    {
+        return new LogEventProperty(Name, activityEvent.Value);
+    }
 }

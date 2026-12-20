@@ -26,7 +26,7 @@ public sealed class ActivityScope(
 
     public long ElapsedMs => _stopwatch.ElapsedMilliseconds;
 
-    internal static ActivityScope Push(ILogger logger, string about, (string Name, object? Value)[]? properties)
+    internal static ActivityScope Push(ILogger logger, string about, ReadOnlySpan<LogEventProperty> properties)
     {
         ArgumentException.ThrowIfNullOrEmpty(about);
 
@@ -44,7 +44,7 @@ public sealed class ActivityScope(
         }
     }
 
-    internal static ActivityScope Push(ILogger logger, Activity activity, (string Name, object? Value)[]? properties)
+    internal static ActivityScope Push(ILogger logger, Activity activity, ReadOnlySpan<LogEventProperty> properties)
     {
         ArgumentNullException.ThrowIfNull(activity);
 
@@ -62,9 +62,14 @@ public sealed class ActivityScope(
         return Push(new ActivityScope(values, logger.BeginScope(values)));
     }
 
-    private static Dictionary<string, object?> Properties(Activity activity, (string Name, object? Value)[]? properties)
+    private static Dictionary<string, object?> Properties(Activity activity, ReadOnlySpan<LogEventProperty> properties)
     {
-        var values = properties?.ToDictionary() ?? [];
+        var values = new Dictionary<string, object?>(properties.Length + 4);
+        foreach (var (name, value) in properties)
+        {
+            values.Add(name, value);
+        }
+
         values.Add("activity.about", activity.OperationName);
         values.Add("trace.id", activity.TraceId.ToHexString());
         values.Add("trace.span_id", activity.SpanId.ToHexString());
@@ -75,7 +80,7 @@ public sealed class ActivityScope(
 
     public override bool TryGetValue(string name, out object? value)
     {
-        if (name is "activity.elapsed_ms" or "activity.duration_ms")
+        if (name == ActivityTiming.ElapsedMs.Name || name == ActivityTiming.DurationMs.Name)
         {
             value = ElapsedMs;
             return true;

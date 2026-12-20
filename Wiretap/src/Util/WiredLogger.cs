@@ -1,17 +1,24 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using Microsoft.Extensions.Logging;
 using Wiretap.Core;
 using Wiretap.Data;
 
 namespace Wiretap.Util;
 
-public class PropertyLogger(ILogger logger, params (string Name, object? Value)[] properties) : ILogger
+public class WiredLogger(ILogger logger, params ImmutableArray<LogEventProperty> properties) : ILogger
 {
-    /// <summary>Creates a new <see cref="PropertyLogger"/> by merging properties.</summary>
-    public PropertyLogger Properties(params (string Name, object? Value)[] pairs)
+    /// <summary>Creates a new <see cref="WiredLogger"/> by merging properties.</summary>
+    public WiredLogger Properties(params ReadOnlySpan<LogEventProperty> pairs)
     {
-        return new PropertyLogger(logger, [.. properties, .. pairs]);
+        return new WiredLogger(logger, properties.AddRange(pairs));
+    }
+
+    /// <summary>Reuses predefined event properties when the logger has no properties of its own.</summary>
+    public WiredLogger Properties(ImmutableArray<LogEventProperty> pairs)
+    {
+        return new WiredLogger(logger, properties.IsEmpty ? pairs : properties.AddRange(pairs));
     }
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull
@@ -28,7 +35,9 @@ public class PropertyLogger(ILogger logger, params (string Name, object? Value)[
             return;
         }
 
-        using var scope = properties.Length > 0 ? logger.BeginScopeWith(properties) : null;
+        // Push the event properties first so Wired.FromScope in the message reuses the
+        // duration captured for the event instead of reading the stopwatch again.
+        using var scope = properties.Length > 0 ? logger.BeginScopeWith(properties.AsSpan()) : null;
 
         if (state is IReadOnlyList<KeyValuePair<string, object?>> fields)
         {
@@ -40,7 +49,7 @@ public class PropertyLogger(ILogger logger, params (string Name, object? Value)[
                 for (var i = 0; i < arguments.Length; i++)
                 {
                     var (name, value) = fields[i];
-                    if (ReferenceEquals(value, Wired.Auto))
+                    if (ReferenceEquals(value, Wired.FromScope))
                     {
                         value = PropertyScope.Current?.TryGetValue(name, out var resolved) == true
                             ? resolved

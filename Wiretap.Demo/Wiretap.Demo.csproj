@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <LangVersion>default</LangVersion>
-    <RootNamespace>Helloworld</RootNamespace>
+    <RootNamespace>Wiretap.Demo</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Wiretap\Wiretap.csproj" />
+    <ProjectReference Include="..\Wiretap.Extensions.Serilog\Wiretap.Extensions.Serilog.csproj" />
   </ItemGroup>
 
 </Project>

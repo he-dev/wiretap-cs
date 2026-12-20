@@ -1,5 +1,5 @@
 <Solution>
-  <Project Path="Helloworld/Helloworld.csproj" />
+  <Project Path="Wiretap.Demo/Wiretap.Demo.csproj" />
   <Project Path="Wiretap.Extensions.Serilog/Wiretap.Extensions.Serilog.csproj" />
   <Project Path="Wiretap.Extensions.Serilog.Test/Wiretap.Extensions.Serilog.Test.csproj" />
   <Project Path="Wiretap.Test/Wiretap.Test.csproj">

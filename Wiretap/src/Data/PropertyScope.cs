@@ -26,13 +26,26 @@ public class PropertyScope(
         return scope;
     }
 
-    internal static PropertyScope Push(ILogger logger, (string Name, object? Value)[] properties)
+    internal static PropertyScope Push(ILogger logger, ReadOnlySpan<LogEventProperty> properties)
     {
         // core: Later properties override earlier ones. ToDictionary() rejects duplicate keys.
         var values = new Dictionary<string, object?>(properties.Length);
         foreach (var (name, value) in properties)
         {
-            values[name] = value;
+            if (ReferenceEquals(value, Wired.FromScope))
+            {
+                // Resolve against the enclosing scopes before this one becomes current.
+                // Omit unavailable properties so predefined events such as Okay
+                // remain usable even when no activity supplies their timing.
+                if (Current?.TryGetValue(name, out var resolved) == true)
+                {
+                    values[name] = resolved;
+                }
+            }
+            else
+            {
+                values[name] = value;
+            }
         }
 
         return Push(new PropertyScope(values, logger.BeginScope(values)));
