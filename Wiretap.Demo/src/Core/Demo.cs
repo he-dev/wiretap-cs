@@ -103,7 +103,7 @@ public sealed class Demo(ILogger<Demo> logger, ObservableSink sink)
             "The scope still supplies {language:l}. The amount is displayed to two decimal places as {amount:F2}.",
             Wired.FromScope, Wired.FromScope);
 
-        logger.Wired.LogInformation("A question mark identifies a missing property {missing:l}.", Wired.FromScope);
+        logger.Wired.LogInformation("This message requests a property that is absent from every scope: {missing:l}.", Wired.FromScope);
     }
 
     public void ShowsLogEventBuffer()

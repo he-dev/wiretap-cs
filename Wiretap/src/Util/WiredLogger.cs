@@ -49,14 +49,21 @@ public class WiredLogger(ILogger logger, params ImmutableArray<LogEventProperty>
                 for (var i = 0; i < arguments.Length; i++)
                 {
                     var (name, value) = fields[i];
-                    if (ReferenceEquals(value, Wired.FromScope))
+                    arguments[i] = value switch
                     {
-                        value = PropertyScope.Current?.TryGetValue(name, out var resolved) == true
-                            ? resolved
-                            : $"{{auto:{name}?}}";
-                    }
+                        ILogEventProperty property when property.Name != name =>
+                            $"{{{name}: does-not-match-argument={property.Name}}}",
 
-                    arguments[i] = value;
+                        // Timing properties carry the same marker as a direct Wired.FromScope argument.
+                        Wired.ScopeReference or ILogEventProperty { Value: Wired.ScopeReference } =>
+                            PropertyScope.Current?.TryGetValue(name, out var resolved) == true
+                                ? resolved
+                                : $"{{{name}: not-in-scope}}",
+
+                        ILogEventProperty property => property.Value,
+
+                        _ => value
+                    };
                 }
 
                 logger.Log(logLevel, eventId, exception, template, arguments);

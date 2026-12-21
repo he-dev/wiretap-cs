@@ -120,6 +120,14 @@ public static class LogEventExtensions
                 };
             });
         }
+
+        public string Format(string template, IFormatProvider? formatProvider = null)
+        {
+            var formatter = new MessageTemplateTextFormatter(template, formatProvider);
+            using var writer = new StringWriter();
+            formatter.Format(logEvent, writer);
+            return writer.ToString();
+        }
     }
 
     extension(IEnumerable<LogEvent> events)

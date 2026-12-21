@@ -1,4 +1,5 @@
 ﻿using System;
+using Serilog.Events;
 using Wiretap.Extensions.Serilog.Core;
 using Wiretap.Extensions.Serilog.Data;
 
@@ -10,12 +11,12 @@ public static class ObservableSinkExtensions
     /// Subscribes an unfiltered <c>LogEventBuffer</c>.
     /// </summary>
     /// <remarks>Convenience extension.</remarks>
-    /// <param name="observableSink"></param>
+    /// <param name="observable"></param>
     /// <param name="buffer"></param>
     /// <returns></returns>
-    public static IDisposable SubscribeBuffer(this ObservableSink observableSink, out LogEventBuffer buffer)
+    public static IDisposable SubscribeBuffer(this IObservable<LogEvent> observable, out LogEventBuffer buffer)
     {
         buffer = new LogEventBuffer();
-        return observableSink.Subscribe(buffer);
+        return observable.Subscribe(buffer);
     }
 }

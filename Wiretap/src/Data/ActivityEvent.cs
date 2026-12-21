@@ -2,7 +2,7 @@
 
 namespace Wiretap.Data;
 
-public record ActivityEvent(string Value)
+public record ActivityEvent(string Value) : ILogEventProperty
 {
     public const string Name = "activity.event";
 
@@ -21,6 +21,10 @@ public record ActivityEvent(string Value)
     public static readonly ImmutableArray<LogEventProperty> Fail = [new ActivityEvent("fail"), ActivityStatus.Ended, ActivityTiming.DurationMs];
 
     public static readonly ImmutableArray<LogEventProperty> Okay = [new ActivityEvent("okay"), ActivityStatus.Ended, ActivityTiming.DurationMs];
+
+    string ILogEventProperty.Name => Name;
+
+    object ILogEventProperty.Value => Value;
 
     public static implicit operator LogEventProperty(ActivityEvent activityEvent)
     {

@@ -1,10 +1,14 @@
 namespace Wiretap.Data;
 
-public record ActivityStatus(string Value)
+public record ActivityStatus(string Value) : ILogEventProperty
 {
     public const string Name = "activity.status";
 
     public static readonly ActivityStatus Ended = new("ended");
+
+    string ILogEventProperty.Name => Name;
+
+    object ILogEventProperty.Value => Value;
 
     public static implicit operator LogEventProperty(ActivityStatus status)
     {

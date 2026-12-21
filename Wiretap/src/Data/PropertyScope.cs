@@ -32,7 +32,7 @@ public class PropertyScope(
         var values = new Dictionary<string, object?>(properties.Length);
         foreach (var (name, value) in properties)
         {
-            if (ReferenceEquals(value, Wired.FromScope))
+            if (value is Wired.ScopeReference)
             {
                 // Resolve against the enclosing scopes before this one becomes current.
                 // Omit unavailable properties so predefined events such as Okay

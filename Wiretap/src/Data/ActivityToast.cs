@@ -1,7 +1,7 @@
 ﻿namespace Wiretap.Data;
 
 /// <summary>Represents the <c>activity.toast</c> property.</summary>
-public record ActivityToast(string Value)
+public record ActivityToast(string Value) : ILogEventProperty
 {
     public const string Name = "activity.toast";
 
@@ -10,6 +10,10 @@ public record ActivityToast(string Value)
 
     /// <summary>The activity is in progress.</summary>
     public static readonly ActivityToast Info = new("info");
+
+    string ILogEventProperty.Name => Name;
+
+    object ILogEventProperty.Value => Value;
 
     public static implicit operator LogEventProperty(ActivityToast toast)
     {

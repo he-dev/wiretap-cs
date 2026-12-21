@@ -9,7 +9,7 @@ public static class Wired
     /// <para>
     /// Unresolved scope properties are silently omitted, allowing predefined events
     /// to be logged even when no activity supplies their timing information.
-    /// Unresolved message arguments render as <c>{auto:property.name?}</c>,
+    /// Unresolved message arguments render as <c>{property.name: not-in-scope}</c>,
     /// making missing values visible in the message.
     /// </para>
     /// </remarks>
@@ -18,5 +18,7 @@ public static class Wired
     /// logger.Wired.Okay.LogInformation("Finished in {activity.duration_ms} ms.", Wired.FromScope);
     /// </code>
     /// </example>
-    public static readonly object FromScope = new();
+    public static readonly object FromScope = new ScopeReference();
+
+    internal sealed class ScopeReference;
 }
