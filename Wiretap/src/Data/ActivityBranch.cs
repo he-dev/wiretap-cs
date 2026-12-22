@@ -10,7 +10,7 @@ public record ActivityBranch(string Value) : ILogEventProperty
 
     object ILogEventProperty.Value => Value;
 
-    public static ActivityBranch Of<TWhen>() => new(typeof(TWhen).Name);
+    public static ActivityBranch When(string branch) => new("When{branch}");
 
     public static implicit operator LogEventProperty(ActivityBranch branch)
     {
