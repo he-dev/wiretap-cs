@@ -10,15 +10,27 @@ public static class WiredLoggerExtensions
     {
         public WiredLogger Init => logger.Properties(ActivityEvent.Init);
 
+        public WiredLogger InitWith(ActivityToast toast) => logger.Init.Properties(toast);
+
         public WiredLogger Tick => logger.Properties(ActivityEvent.Tick);
+
+        public WiredLogger TickWith(ActivityToast toast) => logger.Tick.Properties(toast);
 
         public WiredLogger Veto => logger.Properties(ActivityEvent.Veto);
 
+        public WiredLogger VetoWith(ActivityToast toast) => logger.Veto.Properties(toast);
+
         public WiredLogger Halt => logger.Properties(ActivityEvent.Halt);
+
+        public WiredLogger HaltWith(ActivityToast toast) => logger.Halt.Properties(toast);
 
         public WiredLogger Fail => logger.Properties(ActivityEvent.Fail);
 
+        public WiredLogger FailWith(ActivityToast toast) => logger.Fail.Properties(toast);
+
         public WiredLogger Okay => logger.Properties(ActivityEvent.Okay);
+
+        public WiredLogger OkayWith(ActivityToast toast) => logger.Okay.Properties(toast);
 
         /// <summary>Adds 'content=baseline' property to the log.</summary>
         public WiredLogger Baseline => logger.Properties(ActivityStory.Baseline);

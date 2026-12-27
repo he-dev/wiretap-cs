@@ -2,16 +2,14 @@
 
 namespace Wiretap.Data;
 
-public record ActivityEvent(string Value) : ILogEventProperty
+public readonly record struct ActivityEvent(string Value) : ILogEventProperty
 {
     public const string Name = "activity.event";
 
-    public static readonly ImmutableArray<LogEventProperty> Init =
-        [new ActivityEvent("init"), ActivityTiming.ElapsedMs];
+    public static readonly ImmutableArray<LogEventProperty> Init = [new ActivityEvent("init"), ActivityTiming.ElapsedMs];
 
     /// <summary>Reports progress without ending the activity.</summary>
-    public static readonly ImmutableArray<LogEventProperty> Tick =
-        [new ActivityEvent("tick"), ActivityTiming.ElapsedMs];
+    public static readonly ImmutableArray<LogEventProperty> Tick = [new ActivityEvent("tick"), ActivityTiming.ElapsedMs];
 
     // ActivityIntel groups completed activities by event and measures their duration.
     public static readonly ImmutableArray<LogEventProperty> Veto = [new ActivityEvent("veto"), ActivityStatus.Ended, ActivityTiming.DurationMs];

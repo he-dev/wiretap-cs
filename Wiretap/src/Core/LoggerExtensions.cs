@@ -22,11 +22,6 @@ public static class LoggerExtensions
             return ActivityScope.Push(logger, activity, properties);
         }
 
-        public ActivityScope BeginScopeAboutCaller(ReadOnlySpan<LogEventProperty> properties = default, [CallerMemberName] string member = "")
-        {
-            return ActivityScope.Push(logger, member, properties);
-        }
-
         public WiredLogger Wired => logger as WiredLogger ?? new WiredLogger(logger);
 
         public IDisposable BeginScopeWith(params ReadOnlySpan<LogEventProperty> properties)

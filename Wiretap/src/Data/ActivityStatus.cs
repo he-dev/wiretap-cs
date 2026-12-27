@@ -1,6 +1,6 @@
 namespace Wiretap.Data;
 
-public record ActivityStatus(string Value) : ILogEventProperty
+public readonly record struct ActivityStatus(string Value) : ILogEventProperty
 {
     public const string Name = "activity.status";
 
