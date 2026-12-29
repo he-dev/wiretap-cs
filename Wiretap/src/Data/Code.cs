@@ -16,6 +16,8 @@ public readonly record struct Code(ImmutableArray<string> Names)
 
     public string Snake => string.Join("_", Names.Select(JsonNamingPolicy.SnakeCaseLower.ConvertName));
 
+    public static Code Empty => new Code(ImmutableArray<string>.Empty);
+
     public Code With(string name) => new(Names.Add(name));
 
     public static Code Of<T>() => new Code([typeof(T).Name]);

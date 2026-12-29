@@ -35,42 +35,67 @@ public class WiredLogger(ILogger logger, params ImmutableArray<LogEventProperty>
             return;
         }
 
-        // Push the event properties first so Wired.FromScope in the message reuses the
-        // duration captured for the event instead of reading the stopwatch again.
-        using var scope = properties.Length > 0 ? logger.BeginScopeWith(properties.AsSpan()) : null;
-
+        // core: We have received some args like: .LogInformation("Hello {where}!", "world")
         if (state is IReadOnlyList<KeyValuePair<string, object?>> fields)
         {
             // ReSharper disable once MergeIntoLogicalPattern - keep them separate; too many lengthy conditions for one IF.
-            // Microsoft appends the original template after the named arguments.
+            // note: Microsoft appends the original template after the named arguments.
             if (fields is [_, .., { Key: "{OriginalFormat}", Value: string template }])
             {
-                var arguments = new object?[fields.Count - 1];
-                for (var i = 0; i < arguments.Length; i++)
+                // A later argument can supply properties for an earlier Wired.FromScope.
+                // Collect the entire event before resolving any references.
+                var allProperties = properties;
+                var args = new object?[fields.Count - 1];
+                for (var i = 0; i < args.Length; i++)
                 {
-                    var (name, value) = fields[i];
-                    arguments[i] = value switch
+                    var (argName, argValue) = fields[i];
+
+                    switch (argValue)
                     {
-                        ILogEventProperty property when property.Name != name =>
-                            $"{{{name}: does-not-match-argument={property.Name}}}",
+                        case ImmutableArray<LogEventProperty> argProperties:
+                            if (argProperties.IsDefaultOrEmpty)
+                            {
+                                argValue = $"{{{argName}[{i}]: empty-collection}}";
+                                break;
+                            }
 
-                        // Timing properties carry the same marker as a direct Wired.FromScope argument.
-                        Wired.ScopeReference or ILogEventProperty { Value: Wired.ScopeReference } =>
-                            PropertyScope.Current?.TryGetValue(name, out var resolved) == true
-                                ? resolved
-                                : $"{{{name}: not-in-scope}}",
+                            // core: If there are currently no other properties, reuse the current arg's array.
+                            allProperties = allProperties.IsEmpty ? argProperties : allProperties.AddRange(argProperties);
+                            argValue = argProperties[0].Name == argName
+                                ? Wired.FromScope
+                                : $"{{{argName}[{i}]: does-not-match-arg={argProperties[0].Name}}}";
+                            break;
 
-                        ILogEventProperty property => property.Value,
+                        case ILogEventProperty property:
+                            argValue = property.Name == argName
+                                ? property.Value
+                                : $"{{{argName}[{i}]: does-not-match-arg={property.Name}}}";
+                            break;
+                    }
 
-                        _ => value
-                    };
+                    args[i] = argValue;
                 }
 
-                logger.Log(logLevel, eventId, exception, template, arguments);
+                // The second pass reuses the timing captured for the event so the message
+                // and the structured properties always report the same duration.
+                using var scope = allProperties.IsEmpty ? null : logger.BeginScopeWith(allProperties.AsSpan());
+                for (var i = 0; i < args.Length; i++)
+                {
+                    if (args[i] is Wired.ScopeReference)
+                    {
+                        var name = fields[i].Key;
+                        args[i] = PropertyScope.Current?.TryGetValue(name, out var resolved) == true
+                            ? resolved
+                            : $"{{{name}[{i}]: not-in-scope}}";
+                    }
+                }
+
+                logger.Log(logLevel, eventId, exception, template, args);
                 return;
             }
         }
 
+        using var loggerScope = properties.IsEmpty ? null : logger.BeginScopeWith(properties.AsSpan());
         logger.Log(logLevel, eventId, state, exception, formatter);
     }
 }

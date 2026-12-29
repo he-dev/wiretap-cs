@@ -2,6 +2,12 @@
 
 namespace Wiretap.Data;
 
+/// <summary>Identifies what happened during an activity.</summary>
+/// <remarks>
+/// When an event array is passed as a message argument, its first property determines
+/// which placeholder it can fill. Keep <c>activity.event</c> first. The entire array
+/// enters the log scope so status and timing are available to other placeholders and observers.
+/// </remarks>
 public readonly record struct ActivityEvent(string Value) : ILogEventProperty
 {
     public const string Name = "activity.event";
